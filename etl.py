@@ -1,15 +1,20 @@
 """ETL: CSV с объявлениями house.kg -> очистка -> MySQL (схема из schema.sql).
 
-Запуск:  python etl.py "C:\\путь\\к\\файлу.csv"
+Запуск:  python etl.py                      (берёт bishkek_apartments.csv рядом со скриптом)
+         python etl.py "C:\\путь\\к\\файлу.csv"  (или укажите свой путь)
 """
 import os
 import re
 import sys
+from pathlib import Path
 
 import pandas as pd
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import URL
+
+# CSV по умолчанию лежит рядом с etl.py (в корне проекта)
+DEFAULT_CSV = Path(__file__).resolve().parent / "bishkek_apartments.csv"
 
 # Любая цепочка из 9+ цифр с разделителями: телефоны пишут в самых разных форматах
 PHONE_RE = re.compile(r"\+?\d(?:[ \t\-()./]*\d){8,}")
@@ -119,8 +124,10 @@ def load(tables: dict, engine) -> None:
 
 
 def main() -> None:
-    if len(sys.argv) != 2:
-        sys.exit('Использование: python etl.py "путь\\к\\файлу.csv"')
+    csv_path = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_CSV
+    if not csv_path.exists():
+        sys.exit(f'Не найден файл {csv_path}\nПоложите bishkek_apartments.csv в корень проекта '
+                 'или запустите: python etl.py "путь\\к\\файлу.csv"')
     load_dotenv()
     url = URL.create(
         "mysql+pymysql",
@@ -131,7 +138,7 @@ def main() -> None:
         database="cs205_realestate",
         query={"charset": "utf8mb4"},
     )
-    raw = pd.read_csv(sys.argv[1], low_memory=False)
+    raw = pd.read_csv(csv_path, low_memory=False)
     load(transform(raw), create_engine(url))
 
 
