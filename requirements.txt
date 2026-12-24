@@ -1,0 +1,15 @@
+pandas
+sqlalchemy
+pymysql
+cryptography
+python-dotenv
+chromadb
+sentence-transformers
+sqlglot
+jupyter
+openai
+anthropic
+google-genai
+streamlit
+plotly
+numpy
